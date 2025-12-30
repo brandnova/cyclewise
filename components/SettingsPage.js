@@ -13,7 +13,7 @@ import { ArrowLeft, Lock, Trash2, Shield } from 'lucide-react-native';
 
 const { height } = Dimensions.get('window');
 
-export default function SettingsPage({ onSetPin, onClearAll, onBack }) {
+export default function SettingsPage({ onSetPin, onClearAll, onBack, onEditSetup, hasPin }) {
   const [newPin, setNewPin] = useState('');
 
   const handleSetPin = () => {
@@ -21,9 +21,25 @@ export default function SettingsPage({ onSetPin, onClearAll, onBack }) {
       Alert.alert('Invalid PIN', 'Please enter a 4-digit PIN');
       return;
     }
-    onSetPin(newPin);
-    Alert.alert('Success', 'PIN has been saved');
-    setNewPin('');
+
+    const savePin = () => {
+      onSetPin(newPin);
+      Alert.alert('Success', 'PIN has been saved');
+      setNewPin('');
+    };
+
+    if (hasPin) {
+        Alert.alert(
+            'Change PIN',
+            'Are you sure you want to change your existing PIN?',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Change', onPress: savePin }
+            ]
+        );
+    } else {
+        savePin();
+    }
   };
 
   const handleClearAll = () => {
@@ -50,15 +66,30 @@ export default function SettingsPage({ onSetPin, onClearAll, onBack }) {
         <View style={styles.card}>
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Shield color="#1F2937" size={24} />
+                <Shield color="#1F2937" size={20} />
+                <Text style={styles.sectionTitle}>Cycle Setup</Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.outlineButton} 
+              onPress={onEditSetup} 
+              activeOpacity={0.7}
+            >
+              <Text style={styles.outlineButtonText}>Edit Cycle Dates</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Lock color="#1F2937" size={20} />
               <Text style={styles.sectionTitle}>Security</Text>
             </View>
 
             <View style={styles.inputContainer}>
-              <View style={styles.labelRow}>
-                <Lock color="#DB2777" size={18} />
-                <Text style={styles.label}>Set Privacy PIN</Text>
-              </View>
+              <Text style={styles.label}>
+                {hasPin ? 'Change Privacy PIN' : 'Set Privacy PIN'}
+              </Text>
               <TextInput
                 style={styles.input}
                 value={newPin}
@@ -70,7 +101,7 @@ export default function SettingsPage({ onSetPin, onClearAll, onBack }) {
                 placeholderTextColor="#9CA3AF"
               />
               <Text style={styles.hint}>
-                This PIN will be required to open the app
+                {hasPin ? 'Enter new PIN to override' : 'This PIN will be required to open the app'}
               </Text>
             </View>
 
@@ -79,7 +110,9 @@ export default function SettingsPage({ onSetPin, onClearAll, onBack }) {
               onPress={handleSetPin} 
               activeOpacity={0.8}
             >
-              <Text style={styles.buttonText}>Set PIN</Text>
+              <Text style={styles.buttonText}>
+                {hasPin ? 'Update PIN' : 'Set PIN'}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -212,6 +245,19 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 16,
+  },
+  outlineButton: {
+    borderWidth: 1,
+    borderColor: '#DB2777',
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  outlineButtonText: {
+    color: '#DB2777',
+    fontWeight: '700',
+    fontSize: 15,
   },
   divider: {
     height: 1,

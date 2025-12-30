@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CycleWise</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet"
+ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+<style>
+body { background: linear-gradient(to bottom right,#fdf2f8,#faf5ff); }
+.page { display: none; }
+.page.active { display: block; }
+h2 { font-weight: 700; }
+label { font-weight: 600; }
+.day { min-height: 60px; }
+
+/* Shake animation for wrong PIN */
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-5px); }
+  100% { transform: translateX(0); }
+}
+.animate-shake { animation: shake 0.5s; }
+</style>
+</head>
+
+<body class="text-gray-800">
+
+<!-- 🔒 PIN LOCK -->
+<div id="lockScreen" class="fixed inset-0 bg-white z-50 flex items-center justify-center hidden">
+  <div class="text-center space-y-3">
+    <h2 class="text-xl font-bold text-pink-600">Enter your PIN</h2>
+    <input id="pinInput" type="password" maxlength="4"
+     class="border p-2 rounded text-center"
+     placeholder="4-digit PIN">
+    <button onclick="unlock()" class="bg-pink-600 text-white px-6 py-2 rounded">
+      Unlock
+    </button>
+    <p id="pinMessage" class="text-sm mt-2 font-medium"></p>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="p-4 text-center bg-white shadow">
+  <h1 class="text-2xl font-bold text-pink-600">
+    <i class="fa-solid fa-calendar-days"></i> CycleWise
+  </h1>
+  <p class="text-xs text-gray-500">Your private cycle companion</p>
+</header>
+
+<!-- PAGE 1: WELCOME -->
+<section class="page active p-6 text-center space-y-4">
+  <h2 class="text-xl font-semibold">Welcome 🌸</h2>
+  <p class="text-sm text-gray-600">
+    CycleWise helps you understand your menstrual cycle,
+    predict periods, and track fertility — privately.
+  </p>
+
+  <div class="text-xs bg-pink-50 p-3 rounded">
+    ⚠️ Educational only. Not a contraceptive or medical advice.
+  </div>
+
+  <button onclick="nextPage()"
+   class="bg-pink-600 text-white px-6 py-2 rounded">
+    Get Started
+  </button>
+</section>
+
+<!-- PAGE 2: SETUP -->
+<section class="page p-6 space-y-4">
+  <h2 class="font-semibold text-lg">Set up your cycle</h2>
+
+  <div class="bg-white p-4 rounded-xl shadow space-y-3">
+    <label class="font-semibold text-sm">When did your last period start?</label>
+    <input id="startDate" type="date" class="w-full border p-2 rounded">
+    <p class="text-xs text-gray-500">Select the first day you started bleeding</p>
+
+    <label class="font-semibold text-sm">Average cycle length (days)</label>
+    <input id="cycleLength" type="number" value="28"
+     class="w-full border p-2 rounded" placeholder="28 is typical">
+
+    <label class="font-semibold text-sm">Period length (days)</label>
+    <input id="periodLength" type="number" value="5"
+     class="w-full border p-2 rounded" placeholder="How long does your period last?">
+
+    <p class="text-sm text-gray-600 font-medium">
+      Don’t worry — you can change this later.
+    </p>
+
+    <button onclick="saveSetup()"
+     class="w-full bg-pink-600 text-white py-2 rounded">
+      Save & Continue
+    </button>
+  </div>
+
+  <button onclick="prevPage()" class="text-xs text-gray-500">← Back</button>
+</section>
+
+<!-- PAGE 3: OVERVIEW -->
+<section class="page p-6 space-y-4">
+  <h2 class="font-semibold text-lg">Your cycle overview</h2>
+
+  <div class="bg-white p-4 rounded-xl shadow text-sm space-y-2">
+    <p><strong>Next period:</strong> <span id="nextPeriod"></span></p>
+    <p><strong>Ovulation day:</strong> <span id="ovulationDay"></span></p>
+  </div>
+
+  <div class="bg-green-50 p-4 rounded-xl shadow text-sm space-y-1">
+    <p class="font-semibold text-green-700">
+      Lower chance of pregnancy
+    </p>
+    <p id="safeWindow" class="text-gray-700"></p>
+    <p class="text-xs text-gray-500">
+      Estimates only. Pregnancy can still occur.
+    </p>
+  </div>
+
+  <div class="bg-purple-50 p-3 rounded text-xs">
+    💡 Insight: Cycles can change due to stress, health, or lifestyle.
+  </div>
+
+  <div class="flex justify-between">
+    <button onclick="prevPage()" class="text-xs">← Back</button>
+    <button onclick="nextPage()"
+     class="bg-pink-600 text-white px-4 py-2 rounded">
+      View Calendar
+    </button>
+  </div>
+</section>
+
+<!-- PAGE 4: CALENDAR -->
+<section class="page p-6 space-y-4">
+  <h2 class="font-semibold text-lg">Cycle calendar</h2>
+  <p class="text-xs text-gray-500">
+    Purple = ovulation day, Green = fertile window, Blue = lower fertility
+  </p>
+
+  <div id="calendar" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+
+  <div class="flex justify-between">
+    <button onclick="prevPage()" class="text-xs">← Back</button>
+    <button onclick="nextPage()"
+     class="bg-pink-600 text-white px-4 py-2 rounded">
+      Daily Log
+    </button>
+  </div>
+</section>
+
+<!-- PAGE 5: DAILY LOG -->
+<section class="page p-6 space-y-4">
+  <h2 class="font-semibold text-lg">Daily check-in</h2>
+  <p class="text-xs text-gray-500">
+    Optional — helps you notice patterns over time.
+  </p>
+
+  <div class="bg-white p-4 rounded-xl shadow space-y-2">
+    <select id="mood" class="w-full border p-2 rounded">
+      <option value="">How do you feel today?</option>
+      <option>😊 Happy</option>
+      <option>😔 Low</option>
+      <option>😡 Irritable</option>
+    </select>
+
+    <input id="symptoms" class="w-full border p-2 rounded"
+     placeholder="Symptoms (e.g. cramps, headache)">
+
+    <textarea id="note" class="w-full border p-2 rounded"
+     placeholder="Anything you want to remember today?"></textarea>
+
+    <button onclick="saveLog()"
+     class="w-full bg-purple-600 text-white py-2 rounded">
+      Save Log
+    </button>
+  </div>
+
+  <div class="flex justify-between">
+    <button onclick="prevPage()" class="text-xs">← Back</button>
+    <button onclick="nextPage()"
+     class="bg-pink-600 text-white px-4 py-2 rounded">
+      Privacy & Settings
+    </button>
+  </div>
+</section>
+
+<!-- PAGE 6: SETTINGS -->
+<section class="page p-6 space-y-4">
+  <h2 class="font-semibold text-lg">Privacy & settings</h2>
+
+  <div class="bg-white p-4 rounded-xl shadow space-y-2">
+    <input id="newPin"
+     class="w-full border p-2 rounded"
+     placeholder="Set a 4-digit privacy PIN">
+
+    <button onclick="setPin()"
+     class="w-full bg-gray-800 text-white py-2 rounded">
+      Set PIN
+    </button>
+
+    <button onclick="clearAll()"
+     class="w-full bg-red-500 text-white py-2 rounded">
+      Clear all data
+    </button>
+  </div>
+
+  <button onclick="prevPage()" class="text-xs">← Back</button>
+</section>
+
+<footer class="text-center text-xs text-gray-400 p-4">
+  Offline • No login • Your data stays on your device
+</footer>
+
+<script>
+/* ===== PAGE NAVIGATION ===== */
+let pageIndex = 0;
+const pages = document.querySelectorAll(".page");
+function showPage(i){
+  pages.forEach(p => p.classList.remove("active"));
+  pages[i].classList.add("active");
+  pageIndex = i;
+}
+function nextPage(){ showPage(Math.min(pageIndex+1,pages.length-1)); }
+function prevPage(){ showPage(Math.max(pageIndex-1,0)); }
+
+/* ===== PIN ===== */
+if(localStorage.getItem("pin")) lockScreen.classList.remove("hidden");
+function unlock(){
+  const msg = document.getElementById("pinMessage");
+  if(pinInput.value === localStorage.getItem("pin")){
+    lockScreen.classList.add("hidden");
+    msg.innerText = "✅ Correct PIN";
+    msg.classList.remove("text-red-500");
+    msg.classList.add("text-green-600");
+  } else {
+    msg.innerText = "❌ Incorrect PIN";
+    msg.classList.remove("text-green-600");
+    msg.classList.add("text-red-500");
+    pinInput.classList.add("animate-shake");
+    setTimeout(()=> pinInput.classList.remove("animate-shake"),500);
+  }
+}
+function setPin(){
+  localStorage.setItem("pin", newPin.value);
+  alert("PIN saved");
+}
+
+/* ===== APP STATE ===== */
+const state = {
+  settings: JSON.parse(localStorage.getItem("settings")) || {},
+  logs: JSON.parse(localStorage.getItem("logs")) || {}
+};
+
+/* ===== SETUP ===== */
+function saveSetup(){
+  state.settings = {
+    start: startDate.value,
+    cycle: +cycleLength.value,
+    period: +periodLength.value
+  };
+  localStorage.setItem("settings",JSON.stringify(state.settings));
+  calculate();
+  nextPage();
+}
+
+/* ===== CALCULATE CYCLE ===== */
+function calculate(){
+  const s = new Date(state.settings.start);
+  const cycle = state.settings.cycle;
+  const periodLen = state.settings.period;
+
+  const next = new Date(s); next.setDate(s.getDate()+cycle);
+  const ovu = new Date(next); ovu.setDate(next.getDate()-14);
+  const fertileStart = new Date(ovu); fertileStart.setDate(ovu.getDate()-5);
+  const fertileEnd = new Date(ovu);
+
+  const safeStart = new Date(s); safeStart.setDate(s.getDate()+periodLen);
+  const safeEnd = new Date(fertileStart); safeEnd.setDate(fertileStart.getDate()-1);
+
+  nextPeriod.innerText = next.toDateString();
+  ovulationDay.innerText = ovu.toDateString();
+  safeWindow.innerText = `${safeStart.toDateString()} → ${safeEnd.toDateString()}`;
+
+  renderCalendar(ovu,fertileStart,fertileEnd);
+}
+
+/* ===== CALENDAR ===== */
+function renderCalendar(ovu,fertileStart,fertileEnd){
+  calendar.innerHTML = "";
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year,month,1).getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+
+  for(let i=0;i<firstDay;i++) calendar.innerHTML += `<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const date = new Date(year,month,d);
+    let cls = "border p-2 rounded";
+    if(date.toDateString()===ovu.toDateString()) cls += " bg-purple-300";
+    else if(date>=fertileStart && date<=fertileEnd) cls += " bg-green-300";
+    else if(date>=new Date(state.settings.start) && date<fertileStart) cls += " bg-blue-200";
+    calendar.innerHTML += `<div class="day ${cls}">${d}</div>`;
+  }
+}
+
+/* ===== LOGS ===== */
+function saveLog(){
+  const today = new Date().toISOString().split("T")[0];
+  state.logs[today] = {
+    mood: mood.value,
+    symptoms: symptoms.value,
+    note: note.value
+  };
+  localStorage.setItem("logs",JSON.stringify(state.logs));
+  alert("Saved 💾");
+}
+
+/* ===== CLEAR ALL ===== */
+function clearAll(){
+  localStorage.clear();
+  location.reload();
+}
+
+/* ===== INIT ===== */
+if(state.settings.start) calculate();
+</script>
+
+</body>
+</html>

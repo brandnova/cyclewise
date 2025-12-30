@@ -24,14 +24,12 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
   }, [settings]);
 
   const generateCalendar = () => {
-    // Parse the date correctly to avoid timezone issues
-    const [year, month, day] = settings.start.split('-').map(Number);
-    const startDate = new Date(year, month - 1, day); // month is 0-indexed
-    
+    // Parse date using local timezone to avoid day shift
+    const startDate = new Date(settings.start + 'T00:00:00');
     const cycleLength = settings.cycle;
     const periodLength = settings.period;
 
-    // Calculate cycle dates
+    // Calculate key dates
     const nextPeriod = new Date(startDate);
     nextPeriod.setDate(startDate.getDate() + cycleLength);
 
@@ -43,7 +41,7 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
 
     const fertileEnd = new Date(ovulation);
 
-    // Get current month info
+    // Get current month
     const now = new Date();
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth();
@@ -52,7 +50,7 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
 
     const days = [];
 
-    // Empty cells for days before month starts
+    // Empty cells before month starts
     for (let i = 0; i < firstDay; i++) {
       days.push({ type: 'empty', key: `empty-${i}` });
     }
@@ -64,40 +62,34 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
       
       let dayType = 'normal';
       
-      // Helper function to compare dates (ignoring time)
+      // Helper to compare dates (date only, no time)
+      const toDateString = (date) => {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      };
+
       const isSameDay = (date1, date2) => {
-        return date1.getFullYear() === date2.getFullYear() &&
-               date1.getMonth() === date2.getMonth() &&
-               date1.getDate() === date2.getDate();
+        return toDateString(date1) === toDateString(date2);
       };
 
-      const isDateInRange = (date, start, end) => {
-        const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-        const startOnly = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-        const endOnly = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-        return dateOnly >= startOnly && dateOnly <= endOnly;
+      const isInRange = (date, start, end) => {
+        const dateStr = toDateString(date);
+        const startStr = toDateString(start);
+        const endStr = toDateString(end);
+        return dateStr >= startStr && dateStr <= endStr;
       };
 
-      // Check if it's ovulation day
+      // Priority: ovulation > fertile > safe (includes period and follicular)
+      // Note: HTML implementation treats period and follicular phase (up to fertile window) as blue/safe
       if (isSameDay(currentDate, ovulation)) {
         dayType = 'ovulation';
-      }
-      // Check if it's in fertile window
-      else if (isDateInRange(currentDate, fertileStart, fertileEnd)) {
+      } else if (isInRange(currentDate, fertileStart, fertileEnd)) {
         dayType = 'fertile';
-      }
-      // Check if it's period day
-      else if (isDateInRange(currentDate, startDate, new Date(startDate.getTime() + (periodLength - 1) * 24 * 60 * 60 * 1000))) {
-        dayType = 'period';
-      }
-      // Check if it's safe day (between period end and fertile window start)
-      else if (currentDate > new Date(startDate.getTime() + periodLength * 24 * 60 * 60 * 1000) && 
-               currentDate < fertileStart) {
-        dayType = 'safe';
+      } else if (currentDate >= startDate && currentDate < fertileStart) {
+        dayType = 'safe'; // Covers both period and follicular phase as per HTML
       }
 
-      // Check if there's a log for this day
       const hasLog = logs && logs[dateStr];
+      const isToday = isSameDay(currentDate, now);
 
       days.push({ 
         day: d, 
@@ -105,7 +97,7 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
         key: `day-${d}`,
         dateStr: dateStr,
         hasLog: hasLog,
-        isToday: isSameDay(currentDate, now)
+        isToday: isToday
       });
     }
 
@@ -120,8 +112,6 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
         return styles.fertileDay;
       case 'safe':
         return styles.safeDay;
-      case 'period':
-        return styles.periodDay;
       default:
         return styles.normalDay;
     }
@@ -158,20 +148,16 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
         
         <View style={styles.legendContainer}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#FECACA' }]} />
-            <Text style={styles.legendText}>Period</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#D8B4FE' }]} />
+            <View style={[styles.legendBox, styles.ovulationDay]} />
             <Text style={styles.legendText}>Ovulation</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#86EFAC' }]} />
+            <View style={[styles.legendBox, styles.fertileDay]} />
             <Text style={styles.legendText}>Fertile</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#BFDBFE' }]} />
-            <Text style={styles.legendText}>Safe</Text>
+            <View style={[styles.legendBox, styles.safeDay]} />
+            <Text style={styles.legendText}>Low Chance</Text>
           </View>
         </View>
 
@@ -210,10 +196,6 @@ export default function CalendarPage({ settings, logs, onNext, onBack }) {
             )}
           </View>
         </View>
-
-        <Text style={styles.hint}>
-          💡 Tap on any date to view or add daily logs
-        </Text>
 
         <View style={styles.navigation}>
           <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
@@ -315,26 +297,32 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: '#1F2937',
-    marginBottom: 16,
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginBottom: 20,
   },
   legendContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
+    justifyContent: 'center',
+    gap: 16,
     marginBottom: 20,
+    flexWrap: 'wrap',
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  legendDot: {
+  legendBox: {
     width: 12,
     height: 12,
-    borderRadius: 6,
+    borderRadius: 3,
   },
   legendText: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#6B7280',
     fontWeight: '500',
   },
@@ -347,40 +335,41 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 4,
-    marginBottom: 16,
+    marginBottom: 20,
   },
   calendar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 4,
+    gap: 2,
   },
   dayHeader: {
-    width: `${(100 - 3) / 7}%`,
+    width: `${(100 - 1.5) / 7}%`,
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   dayHeaderText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: '#6B7280',
   },
   day: {
-    width: `${(100 - 3) / 7}%`,
-    aspectRatio: 1,
+    width: `${(100 - 1.5) / 7}%`,
+    minHeight: 50,
     borderWidth: 1,
     borderColor: '#E5E7EB',
-    borderRadius: 10,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: 8,
     position: 'relative',
   },
   emptyDay: {
-    width: `${(100 - 3) / 7}%`,
-    aspectRatio: 1,
+    width: `${(100 - 1.5) / 7}%`,
+    minHeight: 50,
   },
   dayText: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     color: '#1F2937',
   },
   todayBorder: {
@@ -393,35 +382,22 @@ const styles = StyleSheet.create({
   logIndicator: {
     position: 'absolute',
     bottom: 4,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: '#DB2777',
   },
   normalDay: {
     backgroundColor: '#FFFFFF',
   },
   ovulationDay: {
-    backgroundColor: '#D8B4FE',
-    borderColor: '#C084FC',
+    backgroundColor: '#d8b4fe', // bg-purple-300
   },
   fertileDay: {
-    backgroundColor: '#86EFAC',
-    borderColor: '#4ADE80',
+    backgroundColor: '#86efac', // bg-green-300
   },
   safeDay: {
-    backgroundColor: '#BFDBFE',
-    borderColor: '#60A5FA',
-  },
-  periodDay: {
-    backgroundColor: '#FECACA',
-    borderColor: '#FCA5A5',
-  },
-  hint: {
-    fontSize: 13,
-    color: '#6B7280',
-    textAlign: 'center',
-    marginBottom: 24,
+    backgroundColor: '#bfdbfe', // bg-blue-200
   },
   navigation: {
     flexDirection: 'row',
@@ -435,15 +411,14 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   backText: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#6B7280',
-    fontWeight: '500',
   },
   nextButton: {
     flexDirection: 'row',
     backgroundColor: '#DB2777',
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
     gap: 8,

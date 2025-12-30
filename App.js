@@ -98,8 +98,8 @@ export default function App() {
     <SafeAreaView style={styles.container}>
       <StatusBar 
         barStyle="dark-content" 
-        backgroundColor="#FFFFFF"
-        translucent={false}
+        backgroundColor="transparent"
+        translucent={true}
       />
       
       {/* Header with Navigation */}
@@ -195,6 +195,8 @@ export default function App() {
             onSetPin={handleSetPin}
             onClearAll={handleClearAll}
             onBack={prevPage}
+            onEditSetup={() => goToPage(1)}
+            hasPin={!!pin}
           />
         )}
         {currentPage === 6 && (

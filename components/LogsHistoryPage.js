@@ -48,63 +48,46 @@ export default function LogsHistoryPage({ logs, onBack }) {
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
       <View style={styles.container}>
-        <Text style={styles.title}>Log History</Text>
-        <Text style={styles.subtitle}>
-          {sortedLogs.length} {sortedLogs.length === 1 ? 'entry' : 'entries'} recorded
-        </Text>
+        <View style={styles.header}>
+            <Text style={styles.title}>History</Text>
+            <Text style={styles.subtitle}>
+            {sortedLogs.length} entries
+            </Text>
+        </View>
 
         {sortedLogs.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Calendar color="#D1D5DB" size={64} />
+            <Calendar color="#D1D5DB" size={48} />
             <Text style={styles.emptyTitle}>No logs yet</Text>
-            <Text style={styles.emptyText}>
-              Start tracking your daily mood and symptoms to see patterns over time
-            </Text>
           </View>
         ) : (
           <View style={styles.logsContainer}>
-            {sortedLogs.map((log, index) => (
-              <View key={log.date} style={styles.logCard}>
-                <View style={styles.logHeader}>
-                  <View style={styles.dateContainer}>
-                    <Calendar color="#DB2777" size={20} />
-                    <View>
-                      <Text style={styles.logDate}>{getRelativeDate(log.date)}</Text>
-                      <Text style={styles.logDateFull}>{formatDate(log.date)}</Text>
-                    </View>
-                  </View>
+            {sortedLogs.map((log) => (
+              <View key={log.date} style={styles.compactCard}>
+                <View style={styles.dateColumn}>
+                    <Text style={styles.dayText}>{new Date(log.date).getDate()}</Text>
+                    <Text style={styles.monthText}>{new Date(log.date).toLocaleDateString('en-US', { month: 'short' })}</Text>
                 </View>
+                
+                <View style={styles.dividerVertical} />
 
-                <View style={styles.logBody}>
-                  {log.mood && (
-                    <View style={styles.logItem}>
-                      <Smile color="#6B7280" size={18} />
-                      <View style={styles.logItemContent}>
-                        <Text style={styles.logItemLabel}>Mood</Text>
-                        <Text style={styles.logItemValue}>{log.mood}</Text>
-                      </View>
+                <View style={styles.contentColumn}>
+                    <View style={styles.row}>
+                        <Text style={styles.relativeDate}>{getRelativeDate(log.date)}</Text>
+                        {log.mood && <Text style={styles.moodBadge}>{log.mood}</Text>}
                     </View>
-                  )}
-
-                  {log.symptoms && (
-                    <View style={styles.logItem}>
-                      <FileText color="#6B7280" size={18} />
-                      <View style={styles.logItemContent}>
-                        <Text style={styles.logItemLabel}>Symptoms</Text>
-                        <Text style={styles.logItemValue}>{log.symptoms}</Text>
-                      </View>
-                    </View>
-                  )}
-
-                  {log.note && (
-                    <View style={styles.logItem}>
-                      <FileText color="#6B7280" size={18} />
-                      <View style={styles.logItemContent}>
-                        <Text style={styles.logItemLabel}>Notes</Text>
-                        <Text style={styles.logItemValue}>{log.note}</Text>
-                      </View>
-                    </View>
-                  )}
+                    
+                    {log.symptoms && (
+                        <Text style={styles.symptomsText} numberOfLines={1}>
+                            {log.symptoms}
+                        </Text>
+                    )}
+                    
+                    {log.note && (
+                        <Text style={styles.noteText} numberOfLines={1}>
+                            {log.note}
+                        </Text>
+                    )}
                 </View>
               </View>
             ))}
@@ -129,103 +112,113 @@ const styles = StyleSheet.create({
   },
   container: {
     minHeight: height - 200,
-    paddingHorizontal: 24,
-    paddingVertical: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 20,
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
     color: '#1F2937',
-    marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
     color: '#6B7280',
-    marginBottom: 24,
   },
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 80,
-    gap: 16,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#6B7280',
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#9CA3AF',
-    textAlign: 'center',
-    paddingHorizontal: 40,
-    lineHeight: 20,
-  },
-  logsContainer: {
-    gap: 16,
-    marginBottom: 24,
-  },
-  logCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  logHeader: {
-    marginBottom: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-  },
-  dateContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingVertical: 60,
     gap: 12,
   },
-  logDate: {
+  emptyTitle: {
     fontSize: 16,
+    color: '#9CA3AF',
+  },
+  logsContainer: {
+    gap: 12,
+    marginBottom: 24,
+  },
+  compactCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  dateColumn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 40,
+  },
+  dayText: {
+    fontSize: 18,
     fontWeight: '700',
     color: '#1F2937',
   },
-  logDateFull: {
-    fontSize: 12,
-    color: '#9CA3AF',
-    marginTop: 2,
+  monthText: {
+    fontSize: 11,
+    color: '#6B7280',
+    textTransform: 'uppercase',
   },
-  logBody: {
-    gap: 12,
+  dividerVertical: {
+    width: 1,
+    height: '80%',
+    backgroundColor: '#F3F4F6',
+    marginHorizontal: 12,
   },
-  logItem: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
-  },
-  logItemContent: {
+  contentColumn: {
     flex: 1,
+    gap: 4,
   },
-  logItemLabel: {
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  relativeDate: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#6B7280',
-    marginBottom: 4,
+    color: '#9CA3AF',
   },
-  logItemValue: {
+  moodBadge: {
+    fontSize: 12,
+    color: '#DB2777',
+    backgroundColor: '#FDF2F8',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  symptomsText: {
     fontSize: 14,
-    color: '#1F2937',
-    lineHeight: 20,
+    color: '#4B5563',
+  },
+  noteText: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    fontStyle: 'italic',
   },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    padding: 8,
+    padding: 12,
+    marginTop: 8,
   },
   backText: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#6B7280',
     fontWeight: '500',
   },
